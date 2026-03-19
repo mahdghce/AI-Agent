@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 def main():
     parser = argparse.ArgumentParser(description="Chatbot")
@@ -44,7 +44,21 @@ def main():
 
     if function_calls:
         for function_call in function_calls:
-            print(f"Calling function: {function_call.name}({function_call.args})")
+            function_call_result = call_function(function_call, verbose=args.verbose)
+            
+            if not function_call_result.parts:
+                raise Exception("Function call returned no parts")
+            
+            part = function_call_result.parts[0]
+            
+            if part.function_response is None:
+                raise Exception("Function response is None")
+                
+            if part.function_response.response is None:
+                raise Exception("Function response data is None")
+
+            if args.verbose:
+                print(f"-> {part.function_response.response}")
     else:
         print(response.text)
 
